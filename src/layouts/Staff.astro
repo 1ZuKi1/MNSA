@@ -22,7 +22,7 @@ const user = Astro.locals.user;
 const here = cleanStaffPath(Astro.url.pathname);
 const flash = flashFrom(Astro.url);
 const test = isTestMode(Astro.url);
-const counts = user && !bare ? await navCounts(user) : { awaiting: 0, tasks: 0, jobs: 0, money: 0 };
+const counts = user && !bare ? await (Astro.locals.navCounts ?? navCounts(user)) : { awaiting: 0, tasks: 0, jobs: 0, money: 0 };
 
 interface NavItem { href: string; label: string; icon: IconName; count?: number; hot?: boolean }
 const groups: { label: string; items: NavItem[] }[] = user
@@ -55,7 +55,7 @@ const totalCount = counts.awaiting + counts.money;
 const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орлогч' : ''}` : '';
 ---
 <!doctype html>
-<html lang="mn">
+<html lang="mn" data-rid={crypto.randomUUID()}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -71,6 +71,60 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
     <meta name="apple-mobile-web-app-title" content="МОХ" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <script is:inline>document.documentElement.classList.add('js');</script>
+    <!--
+      Back and Forward. Staff pages are no longer `no-store`, so the browser may show a page again from memory or
+      from its cache without asking the server. That is what makes Back instant, but a page kept from before must
+      not be shown if anything was saved since (an approved document would still look «waiting»), if someone
+      logged out (the page would show private data to the next person), or if it is over 3 minutes old. Each page
+      carries a fresh id from the server (data-rid); the first time this tab shows that id is remembered, so an
+      old copy is recognised and reloaded here in the head, before anything of it is drawn.
+    -->
+    <script is:inline>
+      (function () {
+        var rid = document.documentElement.getAttribute('data-rid') || '';
+        var now = Date.now(), seen = 0;
+        function lastChange() { try { return +localStorage.getItem('mnsa-changed') || 0; } catch (e) { return 0; } }
+        try {
+          seen = +sessionStorage.getItem('mnsa-rid:' + rid) || 0;
+          if (!seen) {
+            sessionStorage.setItem('mnsa-rid:' + rid, String(now));
+            for (var i = sessionStorage.length - 1; i >= 0; i--) { // forget ids older than an hour
+              var k = sessionStorage.key(i);
+              if (k && k.indexOf('mnsa-rid:') === 0 && now - (+sessionStorage.getItem(k) || 0) > 3600000) sessionStorage.removeItem(k);
+            }
+          }
+        } catch (e) { /* storage off: pages simply behave as before */ }
+        var first = seen || now;
+        function stale() { return lastChange() > first || Date.now() - first > 180000; }
+        if (seen && stale()) { location.reload(); return; }
+        addEventListener('pageshow', function (e) { if (e.persisted && stale()) location.reload(); });
+      })();
+    </script>
+    <!--
+      Pages load before the click: resting the pointer on a menu item or link (or starting a tap on a phone)
+      fetches that page in the background, so the round trip to the server is mostly done when the click lands.
+      Fetch only, never a hidden pre-render. Left out: logout, print pages, the stamp, receipts, photos and files.
+      Browsers without speculation rules (Safari for now) ignore this.
+    -->
+    <script type="speculationrules" is:inline>
+      {
+        "prefetch": [{
+          "where": {
+            "and": [
+              { "href_matches": "/*" },
+              { "not": { "href_matches": "/gar" } },
+              { "not": { "href_matches": "/*/hevleh*" } },
+              { "not": { "href_matches": "/tamga*" } },
+              { "not": { "href_matches": "/sanhuu/*/barimt/*" } },
+              { "not": { "href_matches": "/media/*" } },
+              { "not": { "href_matches": "/files/*" } },
+              { "not": { "selector_matches": "[target=_blank], [download], [data-no-prefetch]" } }
+            ]
+          },
+          "eagerness": "moderate"
+        }]
+      }
+    </script>
     <slot name="head" />
   </head>
   <body class:list={['staff', { bare }]}>
@@ -192,6 +246,9 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
 
     <script is:inline>
       (function () {
+        // Any save (logout included) is noted, so pages kept for Back know to reload (the script in <head>).
+        function markChanged() { try { localStorage.setItem('mnsa-changed', String(Date.now())); } catch (e) { /* private mode */ } }
+
         // ---- the app: the service worker shows notifications and an offline page (public/sw.js)
         if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
         // logging out of a device stops its notifications too: someone else may use it next
@@ -254,6 +311,7 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
           form.setAttribute('aria-busy', 'true');
           if (by) by.classList.add('is-busy');
           form.dataset.submitted = '1';
+          if ((form.getAttribute('method') || 'get').toLowerCase() === 'post') markChanged();
 
           // POST forms go in the background, and the page that comes back REPLACES this one in the history.
           // A normal submit adds a second copy of the same page (member page → save → member page again),
@@ -267,11 +325,16 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
           var url = new URL(form.getAttribute('action') || location.href, location.href).href;
           fetch(url, { method: 'POST', body: body, credentials: 'same-origin' })
             .then(function (res) {
-              if (res.redirected) { location.replace(res.url); return; }
-              // the same page again, e.g. with a form error: show it in place of this one
+              // The server has already sent the page to show next (after a redirect: the page it pointed to;
+              // otherwise the same page, e.g. with a form error). Show that HTML in place of this page instead
+              // of asking the server for it a second time — that used to cost one more full round trip per save.
+              // Anything that isn't a page (a file, say) is opened normally.
+              var type = res.headers.get('content-type') || '';
+              if (type.indexOf('text/html') !== 0) { location.replace(res.url); return; }
               return res.text().then(function (html) {
                 history.replaceState(null, '', res.url);
                 document.open(); document.write(html); document.close();
+                if (res.redirected) window.scrollTo(0, 0);
               });
             })
             .catch(function () {

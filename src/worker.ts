@@ -19,8 +19,15 @@ const STAFF_HEADERS: Record<string, string> = {
   ...COMMON_HEADERS,
   'X-Robots-Tag': 'noindex, nofollow',
   'X-Frame-Options': 'DENY',
-  'Cache-Control': 'no-store',
 };
+
+/**
+ * Staff pages: private, and checked with the server on every visit (`no-cache`) — but not `no-store`, which
+ * also stops the browser keeping the page for Back and Forward and made every Back a full reload. The page
+ * script reloads a page brought back by Back if anything was saved or someone logged out since (Staff.astro).
+ * Responses that ask for no-store themselves (the stamp, receipts, push) keep it.
+ */
+const STAFF_CACHE = 'private, no-cache';
 
 /**
  * Test deployment only (TEST_MODE=1 on a *.workers.dev host): mark every public page as a test —
@@ -61,10 +68,16 @@ export default {
         url.pathname = STAFF_PREFIX + (url.pathname === '/' ? '' : url.pathname);
         req = new Request(url.toString(), request) as typeof request;
       }
+      const started = Date.now();
       const res = await handle(req, env, ctx);
+      const took = Date.now() - started;
       // Static assets and photos keep their own caching; everything else is private and uncached.
       const isAsset = /^\/(_astro|brand|media)\//.test(url.pathname);
       const out = withHeaders(res, isAsset ? COMMON_HEADERS : STAFF_HEADERS);
+      if (!isAsset && !/no-store/i.test(out.headers.get('Cache-Control') ?? '')) out.headers.set('Cache-Control', STAFF_CACHE);
+      // How long the server took (database included), for the browser's Network → Timing tab. Wall time only:
+      // Workers freeze the clock during CPU work, so this is mostly waiting on D1.
+      out.headers.set('Server-Timing', `app;dur=${took}`);
       // The manifest is fetched by the browser itself; the content type makes iOS and Chrome read it as one.
       if (url.pathname === '/manifest.webmanifest') out.headers.set('Content-Type', 'application/manifest+json; charset=utf-8');
       return out;

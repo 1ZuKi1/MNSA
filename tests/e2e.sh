@@ -196,7 +196,7 @@ echo "── photos"
 echo "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAwAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDzqiiivMPuQooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/9k=" | base64 -d > $J/p.jpg   # tiny valid JPEG
 loc=$(curl -s -o /dev/null -w "%{redirect_url}" -b $J/media.jar -H "$S" -H "$O" -F action=photo -F "file=@$J/p.jpg;type=image/jpeg" -F "caption=Туршилт" $B/uil-ajillagaa/2)
 has "media uploads a photo" "$loc" "ok=photo"
-MID=$(get $J/media.jar /uil-ajillagaa/2 | grep -o '/media/[A-Za-z0-9_-]*' | head -1)
+MID=$(get $J/media.jar /uil-ajillagaa/2 | grep -o '/media/[A-Za-z0-9_-]\+' | head -1)
 check "photo served publicly" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -H "$P" $B$MID)" "200 image/jpeg"
 has "photo is edge-cacheable forever" "$(curl -s -D - -o /dev/null -H "$P" $B$MID)" "immutable"
 echo "not an image" > $J/fake.jpg
@@ -313,7 +313,7 @@ check "audit log hidden from members" "$(code $J/dotood2.jar /burtgel)" 404
 has "audit recorded the approval" "$(get $J/president.jar /burtgel)" "Баталсан"
 check "public host: /dep is 404" "$(curl -s -o /dev/null -w '%{http_code}' -H "$P" $B/dep/barimt)" 404
 check "public home renders" "$(curl -s -o /dev/null -w '%{http_code}' -H "$P" $B/)" 200
-has "staff pages are noindex + no-store" "$(curl -s -D - -o /dev/null -b $J/president.jar -H "$S" $B/)" "no-store"
+has "staff pages are noindex + private, no-cache" "$(curl -s -D - -o /dev/null -b $J/president.jar -H "$S" $B/)" "private, no-cache"
 check "logout" "$(curl -s -o /dev/null -w '%{http_code}' -b $J/board.jar -H "$S" -H "$O" -X POST $B/gar)" 302
 
 echo "── public site"
@@ -351,7 +351,7 @@ hasnt "no photos yet: initials only" "$(pub /udirdlaga)" 'src="/media/'
 has "member uploads their own photo" "$(post $J/dotood2.jar /gishuud -F action=photo -F user=4 -F back=/gishuud/4 -F "file=@$J/p.png;type=image/png")" "ok=portrait"
 TP=$(pub /udirdlaga)
 has "…it's on the team page" "$TP" 'src="/media/'
-PHOTO=$(echo "$TP" | grep -o '/media/[A-Za-z0-9_-]*' | head -1)
+PHOTO=$(echo "$TP" | grep -o '/media/[A-Za-z0-9_-]\+' | head -1)
 check "…and served to everyone" "$(curl -s -o /dev/null -w '%{http_code} %{content_type}' -H "$P" $B$PHOTO)" "200 image/png"
 has "team page: President first, in the leadership section" "$TP" 'member lead'
 has "team page: every department has its own block" "$TP" 'id="d-erh-zui"'

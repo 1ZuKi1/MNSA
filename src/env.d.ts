@@ -40,5 +40,7 @@ interface Env extends Cloudflare.Env {}
 declare namespace App {
   interface Locals {
     user: import('./lib/types').SessionUser | null;
+    /** Staff pages: the menu counts, started by the middleware so they load while the page reads its own data. */
+    navCounts?: Promise<import('./lib/nav').NavCounts>;
   }
 }
