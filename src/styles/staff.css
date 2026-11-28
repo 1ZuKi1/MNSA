@@ -952,3 +952,64 @@ a.stat.stat-plan.stat-bad::before { background: var(--bad); }
 /* a quick button was pressed: the row dims at once, then is replaced by the server's answer (Staff.astro) */
 .quick-pending { opacity: 0.5; pointer-events: none; transition: opacity 120ms ease; }
 #flash-slot:empty { display: none; }
+
+/* ======================================================================================================
+   iPhone and iPad
+   ====================================================================================================== */
+
+/* Safe areas. The page reaches under the notch, the clock and the home bar (viewport-fit=cover); these
+   insets are 0 everywhere else, so nothing changes in a desktop browser. In the installed app the status bar
+   is see-through (black-translucent): a navy band of exactly its height sits behind the clock and battery,
+   and the page starts below it. */
+html:has(body.staff) {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+}
+body.staff { padding-top: var(--sat); }
+body.staff::before {
+  content: ''; position: fixed; z-index: 100; top: 0; left: 0; right: 0; height: var(--sat);
+  background: var(--night); pointer-events: none;
+}
+.side { top: var(--sat); height: calc(100vh - var(--sat)); height: calc(100dvh - var(--sat)); padding-bottom: calc(16px + var(--sab)); padding-left: max(14px, var(--sal)); }
+.main { padding-left: max(clamp(16px, 3.2vw, 40px), var(--sal)); padding-right: max(clamp(16px, 3.2vw, 40px), var(--sar)); }
+.foot { padding-left: max(clamp(16px, 3.2vw, 40px), var(--sal)); padding-right: max(clamp(16px, 3.2vw, 40px), var(--sar)); padding-bottom: calc(28px + var(--sab)); }
+body.bare, .auth-split, .bare-wrap { min-height: calc(100vh - var(--sat)); min-height: calc(100dvh - var(--sat)); }
+@media (max-width: 999px) {
+  html:has(body.staff) { scroll-padding-top: calc(74px + var(--sat)); }
+  .topbar { top: var(--sat); padding-left: max(16px, var(--sal)); padding-right: max(12px, var(--sar)); }
+  .side { inset: var(--sat) auto 0 0; height: auto; padding-left: max(14px, var(--sal)); }
+}
+
+/* No zoom when a field is tapped. iOS zooms the page into any text box under 16px and leaves it zoomed;
+   on touch screens fields are 16px, which also makes them easier to read and hit. */
+@media (pointer: coarse) {
+  .staff input:not([type=checkbox]):not([type=radio]):not([type=file]), .staff select, .staff textarea { font-size: max(16px, 1rem); }
+  /* Fingers, not a mouse: small buttons get a taller target (Apple asks for about 44 points). */
+  .staff .btn { min-height: 44px; }
+  .staff .btn-sm { min-height: 38px; padding-inline: 12px; }
+  .staff .nav-list a, .staff .side-link { min-height: 44px; }
+  /* long-pressing a button or the menu shouldn't open the link preview or select the label */
+  .staff .btn, .staff .menu-btn, .staff .app-btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+
+/* Installed app only: back and reload, since Safari's own buttons and pull-to-refresh aren't there. */
+.app-nav { display: none; }
+@media (display-mode: standalone) {
+  .app-nav { display: inline-flex; gap: 6px; margin-left: auto; }
+  .app-btn {
+    display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: #fff; cursor: pointer;
+  }
+  .app-btn[hidden] { display: none; }
+  .app-btn .icon { width: 20px; height: 20px; }
+  .app-btn.spin .icon { animation: app-spin 700ms linear infinite; }
+  .side-app-nav { display: flex; margin: 0 0 14px; padding: 0 8px; }
+  .side-app-nav .app-btn { display: inline-flex; align-items: center; width: auto; height: 38px; padding: 0 10px; gap: 5px; font: 550 0.84rem var(--font-sans); }
+  .side-app-nav .app-btn .icon { width: 17px; height: 17px; flex: none; }
+  @media (max-width: 999px) { .side-app-nav { display: none; } }
+}
+@media (min-width: 1000px) { .topbar .app-nav { display: none; } }
+@keyframes app-spin { to { transform: rotate(360deg); } }
+.app-btn span { white-space: nowrap; }

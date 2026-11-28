@@ -58,7 +58,8 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
 <html lang="mn" data-rid={crypto.randomUUID()}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover: the page reaches under the notch and the home bar, and pads itself with env(safe-area-inset-*) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#0d2138" />
     <title>{title} · МОХ ажлын орчин</title>
@@ -69,7 +70,8 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="МОХ" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- the installed app draws its own navy band under the clock and battery (body.staff::before in staff.css) -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script is:inline>document.documentElement.classList.add('js');</script>
     <!--
       Back and Forward. Staff pages are no longer `no-store`, so the browser may show a page again from memory or
@@ -155,6 +157,11 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
               <span class="logo"><img src="/brand/logo.svg" alt="" width="26" height="20" /></span>
               <span><b>МОХ</b><small>Ажлын орчин</small></span>
             </a>
+            <!-- Only in the installed app (no browser bar there): back and reload. Hidden in a browser by CSS. -->
+            <span class="app-nav">
+              <button class="app-btn" type="button" data-app-back aria-label="Буцах"><Icon name="back" /></button>
+              <button class="app-btn" type="button" data-app-reload aria-label="Шинэчлэх"><Icon name="refresh" /></button>
+            </span>
             <button class="menu-btn" type="button" aria-expanded="false" aria-controls="side">
               <Icon name="menu" />
               Цэс
@@ -171,6 +178,10 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
               <span class="logo"><img src="/brand/logo.svg" alt="" width="34" height="26" /></span>
               <span><b>МОХ</b><small>Ажлын орчин</small></span>
             </a>
+            <span class="app-nav side-app-nav">
+              <button class="app-btn" type="button" data-app-back aria-label="Буцах"><Icon name="back" /> <span>Буцах</span></button>
+              <button class="app-btn" type="button" data-app-reload aria-label="Шинэчлэх"><Icon name="refresh" /> <span>Шинэчлэх</span></button>
+            </span>
             <nav aria-label="Үндсэн цэс" id="staff-nav" data-swap>
               {groups.map((g) => (
                 <div class="nav-group">
@@ -262,6 +273,16 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
             sub.unsubscribe();
           }).catch(function () {});
         }, true);
+
+        // ---- installed app: back and reload buttons (Safari's own are gone when the app runs from the home screen).
+        //      Back is shown only when there is somewhere to go back to.
+        document.querySelectorAll('[data-app-back]').forEach(function (b) {
+          if (history.length < 2) b.hidden = true;
+          b.addEventListener('click', function () { history.back(); });
+        });
+        document.querySelectorAll('[data-app-reload]').forEach(function (b) {
+          b.addEventListener('click', function () { b.classList.add('spin'); location.reload(); });
+        });
 
         // ---- drawer menu (phones): button toggles, Esc / scrim / × close, the page behind goes inert
         var side = document.getElementById('side');
