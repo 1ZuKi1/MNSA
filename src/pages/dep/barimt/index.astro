@@ -20,15 +20,15 @@ const filter = {
   year: sp.get('year') ?? '',
   q: (sp.get('q') ?? '').trim(),
 };
-const [rows, waiting, depts] = await Promise.all([
+const [rows, waiting, depts, years] = await Promise.all([
   view === 'waiting'
     ? awaitingMe(user)
     : listRecords(user, { ...filter, author: view === 'mine' ? user.id : undefined, limit: 300 }),
   awaitingMe(user),
   departments(),
+  recordYears(),
 ]);
 const canCreate = depts.some((d) => canCreateRecordIn(user, d.slug as DeptSlug));
-const years = await recordYears();
 const filtered = Object.values(filter).some(Boolean);
 
 const statuses: (RecordStatus | '')[] = ['', 'draft', 'in_review', 'approved', 'rejected', 'void'];

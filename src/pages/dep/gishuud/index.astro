@@ -22,7 +22,14 @@ import { ROLE_LABEL, type DeptSlug, type Role } from '../../../lib/types';
 const user = Astro.locals.user!;
 const manager = P.canManageMembers(user);
 const grantable = P.grantableRoles(user);
-const depts = await departments();
+// On a page view the list itself loads together with the departments (one round trip instead of two).
+const isView = Astro.request.method === 'GET';
+const [depts, early] = await Promise.all([
+  departments(),
+  isView
+    ? Promise.all([listMembers('active'), manager ? openInvites() : Promise.resolve([]), manager ? recentlyClaimed() : Promise.resolve([])])
+    : Promise.resolve(null),
+]);
 let inviteLink: string | null = null;
 let inviteName = '';
 let inviteError = '';
@@ -124,11 +131,9 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const [members, invites, claimed] = await Promise.all([
-  listMembers('active'),
-  manager ? openInvites() : Promise.resolve([]),
-  manager ? recentlyClaimed() : Promise.resolve([]),
-]);
+const [members, invites, claimed] =
+  early ??
+  (await Promise.all([listMembers('active'), manager ? openInvites() : Promise.resolve([]), manager ? recentlyClaimed() : Promise.resolve([])]));
 const deputy = members.find((m) => m.is_deputy === 1);
 const t = now();
 // Group the list by department, leadership first (listMembers already sorts by role within).

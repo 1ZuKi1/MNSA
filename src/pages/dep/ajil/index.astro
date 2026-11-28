@@ -58,7 +58,7 @@ const dueText = (j: JobRow) => {
     ))}
   </nav>
 
-  <div class="jobs-board">
+  <div class="jobs-board" id="jobs-board" data-swap>
     {COLS.map((c) => {
       const list = jobs.filter((j) => j.status === c.key);
       return (
@@ -100,21 +100,21 @@ const dueText = (j: JobRow) => {
                         <span class="tag warnc">Хүн хэрэгтэй</span>
                       )}
                       {canTake && (
-                        <form method="post" action={`/ajil/${j.id}`}>
+                        <form method="post" action={`/ajil/${j.id}`} data-quick>
                           <input type="hidden" name="action" value="take" />
                           <input type="hidden" name="back" value={here} />
                           <button class="btn btn-sm btn-blue" type="submit">Би хийнэ</button>
                         </form>
                       )}
                       {canJoin && (
-                        <form method="post" action={`/ajil/${j.id}`}>
+                        <form method="post" action={`/ajil/${j.id}`} data-quick>
                           <input type="hidden" name="action" value="join" />
                           <input type="hidden" name="back" value={here} />
                           <button class="btn btn-sm" type="submit"><Icon name="plus" /> Нэгдэх</button>
                         </form>
                       )}
                       {canMove && !canTake && (
-                        <form method="post" action={`/ajil/${j.id}`}>
+                        <form method="post" action={`/ajil/${j.id}`} data-quick>
                           <input type="hidden" name="action" value="status" />
                           <input type="hidden" name="status" value={next!.to} />
                           <input type="hidden" name="back" value={here} />

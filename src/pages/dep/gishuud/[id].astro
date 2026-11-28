@@ -21,12 +21,11 @@ import { ROLE_LABEL } from '../../../lib/types';
 
 const user = Astro.locals.user!;
 const id = int(Astro.params.id);
-const m = id ? await getMember(id) : null;
+const [m, depts] = await Promise.all([id ? getMember(id) : Promise.resolve(null), departments()]);
 const manager = P.canManageMembers(user);
 // The maintainer may open anyone's page too — to load the team's photos — but changes nothing else there.
 if (!m || m.status !== 'active' || (m.id !== user.id && !manager && user.role !== 'maintainer')) return new Response(null, { status: 404 });
 
-const depts = await departments();
 const self = m.id === user.id;
 const canTouch = P.canModifyMember(user, asMemberLike(m));
 const canPublic = canSetPublic(user, m) && m.role !== 'maintainer';

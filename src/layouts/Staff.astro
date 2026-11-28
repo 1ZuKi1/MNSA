@@ -158,7 +158,7 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
             <button class="menu-btn" type="button" aria-expanded="false" aria-controls="side">
               <Icon name="menu" />
               Цэс
-              {totalCount > 0 && <span class="count hot">{totalCount}<span class="sr-only"> шийдвэр хүлээж байна</span></span>}
+              <span id="top-count" data-swap>{totalCount > 0 && <span class="count hot">{totalCount}<span class="sr-only"> шийдвэр хүлээж байна</span></span>}</span>
             </button>
           </header>
 
@@ -171,7 +171,7 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
               <span class="logo"><img src="/brand/logo.svg" alt="" width="34" height="26" /></span>
               <span><b>МОХ</b><small>Ажлын орчин</small></span>
             </a>
-            <nav aria-label="Үндсэн цэс">
+            <nav aria-label="Үндсэн цэс" id="staff-nav" data-swap>
               {groups.map((g) => (
                 <div class="nav-group">
                   <div class="nav-label" aria-hidden="true">{g.label}</div>
@@ -222,6 +222,7 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
 
           <div class="content">
             <main id="main" class="main" tabindex="-1">
+              <div id="flash-slot" data-swap>
               {flash.ok && (
                 <div class="flash ok" role="status" data-flash>
                   <Icon name="check" />
@@ -236,6 +237,7 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
                   <button class="flash-x" type="button" aria-label="Хаах"><Icon name="x" /></button>
                 </div>
               )}
+              </div>
               <slot />
             </main>
             <footer class="foot">Бээжингийн Их Сургуулийн Монгол Оюутны Холбоо · дотоод ажлын орчин</footer>
@@ -282,13 +284,38 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
         matchMedia('(min-width: 1000px)').addEventListener('change', function (m) { if (m.matches && side && side.classList.contains('open')) setMenu(false); });
 
         // ---- flash: dismissable, and removed from the address bar so a refresh doesn't repeat it
-        document.querySelectorAll('[data-flash] .flash-x').forEach(function (x) {
-          x.addEventListener('click', function () { x.closest('[data-flash]').remove(); });
+        document.addEventListener('click', function (e) {
+          var x = e.target.closest && e.target.closest('[data-flash] .flash-x');
+          if (x) x.closest('[data-flash]').remove();
         });
-        var u = new URL(location.href);
-        if (u.searchParams.has('ok') || u.searchParams.has('err')) {
+        function cleanUrl(href) {
+          var u = new URL(href, location.href);
           u.searchParams.delete('ok'); u.searchParams.delete('err');
-          history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+          return u.pathname + u.search + u.hash;
+        }
+        if (/[?&](ok|err)=/.test(location.search)) history.replaceState(null, '', cleanUrl(location.href));
+
+        // ---- quick buttons («Би хийнэ», «Дууссан», «Эхлүүлэх», «Нэгдэх», «Орхих»): a form marked data-quick saves in
+        //      the background and only the parts of the page marked data-swap are replaced from the server's answer —
+        //      the lists it changed, the menu counts and the message — with no page load, no flash and the scroll
+        //      position kept. The row dims at once so the tap is acknowledged before the server answers. If the
+        //      answer is another page, or its parts don't match this page's, the whole page is shown as before.
+        function swapFrom(html, url) {
+          var doc = new DOMParser().parseFromString(html, 'text/html');
+          var mine = Array.prototype.slice.call(document.querySelectorAll('[data-swap][id]'));
+          var theirs = doc.querySelectorAll('[data-swap][id]');
+          if (!mine.length || mine.length !== theirs.length) return false;
+          var pairs = [];
+          for (var i = 0; i < mine.length; i++) {
+            var next = doc.getElementById(mine[i].id);
+            if (!next || !next.hasAttribute('data-swap')) return false;
+            pairs.push([mine[i], next]);
+          }
+          pairs.forEach(function (p) { var n = document.adoptNode(p[1]); p[0].replaceWith(n); enhance(n); });
+          history.replaceState(null, '', cleanUrl(url));
+          var msg = document.querySelector('#flash-slot [data-flash]');
+          if (msg) { msg.setAttribute('tabindex', '-1'); msg.focus({ preventScroll: true }); }
+          return true;
         }
 
         // ---- every form: ask before destructive actions, check "required with this button" fields, submit only once
@@ -323,6 +350,9 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
           var body = new FormData(form);
           if (by && by.name) body.append(by.name, by.value);
           var url = new URL(form.getAttribute('action') || location.href, location.href).href;
+          var quick = form.hasAttribute('data-quick');
+          var row = quick ? form.closest('li, tr') : null;
+          if (row) row.classList.add('quick-pending');
           fetch(url, { method: 'POST', body: body, credentials: 'same-origin' })
             .then(function (res) {
               // The server has already sent the page to show next (after a redirect: the page it pointed to;
@@ -332,12 +362,14 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
               var type = res.headers.get('content-type') || '';
               if (type.indexOf('text/html') !== 0) { location.replace(res.url); return; }
               return res.text().then(function (html) {
+                if (quick && new URL(res.url).pathname === location.pathname && swapFrom(html, res.url)) return;
                 history.replaceState(null, '', res.url);
                 document.open(); document.write(html); document.close();
                 if (res.redirected) window.scrollTo(0, 0);
               });
             })
             .catch(function () {
+              if (row) row.classList.remove('quick-pending');
               delete form.dataset.busy; delete form.dataset.submitted; form.removeAttribute('aria-busy');
               if (by) by.classList.remove('is-busy');
               window.alert('Сүлжээний алдаа гарлаа. Интернэтээ шалгаад дахин оролдоно уу.');
@@ -364,84 +396,88 @@ const roleText = user ? `${ROLE_LABEL[user.role]}${user.isDeputy ? ' · орло
           });
         });
 
-        // ---- dates and times, the same on every form: a click anywhere on a date box opens the calendar,
-        //      and under each date the day is spelled out the association's way (Бямба, 2026.10.10), because
-        //      the box itself shows the browser's own format (10/10/2026 on an English browser). Times are typed
-        //      as ЦЦ:ММ (components/TimeInput.astro), never the browser's clock box.
-        var DAYS = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
-        document.querySelectorAll('input[type=date]').forEach(function (el) {
-          el.addEventListener('click', function () { try { el.showPicker(); } catch (e) { /* already open, or an older browser */ } });
-        });
-        var TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
-        // typed times: the colon puts itself in (1830 → 18:30, 930 → 9:30), and leaving the box completes
-        // the time (9 → 09:00, 9:30 → 09:30). Hours starting 3–9 can only be one digit.
-        document.querySelectorAll('input[data-time]').forEach(function (el) {
-          el.addEventListener('input', function (e) {
-            if (e.inputType && e.inputType.indexOf('delete') === 0) return; // backspace works as usual
-            var d = el.value.replace(/\D/g, '');
-            var h = d[0] > '2' || (d[0] === '2' && d[1] > '3') ? 1 : 2;
-            el.value = d.length > h ? d.slice(0, h) + ':' + d.slice(h, h + 2) : d;
+        // ---- per-element behaviour, run on the page and again on any part replaced by a quick button
+        function enhance(root) {
+          // ---- dates and times, the same on every form: a click anywhere on a date box opens the calendar,
+          //      and under each date the day is spelled out the association's way (Бямба, 2026.10.10), because
+          //      the box itself shows the browser's own format (10/10/2026 on an English browser). Times are typed
+          //      as ЦЦ:ММ (components/TimeInput.astro), never the browser's clock box.
+          var DAYS = ['Ням', 'Даваа', 'Мягмар', 'Лхагва', 'Пүрэв', 'Баасан', 'Бямба'];
+          root.querySelectorAll('input[type=date]').forEach(function (el) {
+            el.addEventListener('click', function () { try { el.showPicker(); } catch (e) { /* already open, or an older browser */ } });
           });
-          el.addEventListener('blur', function () {
-            var m = /^(\d{1,2})(?:[:.\s]?(\d{2}))?$/.exec(el.value.trim());
-            if (!m) return;
-            el.value = (m[1].length === 1 ? '0' : '') + m[1] + ':' + (m[2] || '00');
-            el.dispatchEvent(new Event('change'));
+          var TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+          // typed times: the colon puts itself in (1830 → 18:30, 930 → 9:30), and leaving the box completes
+          // the time (9 → 09:00, 9:30 → 09:30). Hours starting 3–9 can only be one digit.
+          root.querySelectorAll('input[data-time]').forEach(function (el) {
+            el.addEventListener('input', function (e) {
+              if (e.inputType && e.inputType.indexOf('delete') === 0) return; // backspace works as usual
+              var d = el.value.replace(/\D/g, '');
+              var h = d[0] > '2' || (d[0] === '2' && d[1] > '3') ? 1 : 2;
+              el.value = d.length > h ? d.slice(0, h) + ':' + d.slice(h, h + 2) : d;
+            });
+            el.addEventListener('blur', function () {
+              var m = /^(\d{1,2})(?:[:.\s]?(\d{2}))?$/.exec(el.value.trim());
+              if (!m) return;
+              el.value = (m[1].length === 1 ? '0' : '') + m[1] + ':' + (m[2] || '00');
+              el.dispatchEvent(new Event('change'));
+            });
           });
-        });
-        function spell(el) {
-          if (el.hasAttribute('data-time')) return TIME.test(el.value) ? el.value : '';
-          var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(el.value);
-          return m ? DAYS[new Date(+m[1], m[2] - 1, +m[3]).getDay()] + ', ' + m[1] + '.' + m[2] + '.' + m[3] : '';
-        }
-        // one line per group: a date with its time (Бямба, 2026.10.10, 18:00) or a period (… – …)
-        document.querySelectorAll('.field input[type=date]').forEach(function (d) {
-          var group = d.closest('.dt');
-          if (group && group.querySelector('input[type=date]') !== d) return;
-          var inputs = group ? Array.prototype.slice.call(group.querySelectorAll('input')) : [d];
-          var range = group && group.classList.contains('range');
-          var echo = document.createElement('span');
-          echo.className = 'date-echo';
-          (group || d).after(echo);
-          function show() {
-            var parts = inputs.map(spell);
-            echo.textContent = parts[0] ? parts.filter(Boolean).join(range ? ' – ' : ', ') : '';
+          function spell(el) {
+            if (el.hasAttribute('data-time')) return TIME.test(el.value) ? el.value : '';
+            var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(el.value);
+            return m ? DAYS[new Date(+m[1], m[2] - 1, +m[3]).getDay()] + ', ' + m[1] + '.' + m[2] + '.' + m[3] : '';
           }
-          inputs.forEach(function (el) { el.addEventListener('input', show); el.addEventListener('change', show); });
-          show();
-        });
-        // in a period, the end's calendar starts at the chosen start and can't go before it (times are checked on saving)
-        document.querySelectorAll('.dt.range').forEach(function (g) {
-          var ends = g.querySelectorAll('input');
-          function sync() { if (ends[1].type === 'date') ends[1].min = ends[0].value; }
-          ends[0].addEventListener('change', sync);
-          sync();
-        });
-
-        // ---- long forms: warn before leaving with unsaved changes
-        document.querySelectorAll('form[data-guard]').forEach(function (f) {
-          var dirty = false;
-          f.addEventListener('input', function () { dirty = true; });
-          window.addEventListener('beforeunload', function (e) {
-            if (dirty && !f.dataset.submitted) { e.preventDefault(); e.returnValue = ''; }
+          // one line per group: a date with its time (Бямба, 2026.10.10, 18:00) or a period (… – …)
+          root.querySelectorAll('.field input[type=date]').forEach(function (d) {
+            var group = d.closest('.dt');
+            if (group && group.querySelector('input[type=date]') !== d) return;
+            var inputs = group ? Array.prototype.slice.call(group.querySelectorAll('input')) : [d];
+            var range = group && group.classList.contains('range');
+            var echo = document.createElement('span');
+            echo.className = 'date-echo';
+            (group || d).after(echo);
+            function show() {
+              var parts = inputs.map(spell);
+              echo.textContent = parts[0] ? parts.filter(Boolean).join(range ? ' – ' : ', ') : '';
+            }
+            inputs.forEach(function (el) { el.addEventListener('input', show); el.addEventListener('change', show); });
+            show();
           });
-        });
-
-        // ---- copy buttons
-        document.querySelectorAll('[data-copy]').forEach(function (b) {
-          b.addEventListener('click', function () {
-            var input = document.getElementById(b.dataset.copy);
-            if (!input) return;
-            input.select();
-            var label = b.querySelector('[data-label]') || b;
-            var done = function () {
-              var was = label.textContent; label.textContent = 'Хуулсан ✓';
-              setTimeout(function () { label.textContent = was; }, 2000);
-            };
-            // Without the clipboard API the text is at least selected, ready for Ctrl+C / long-press.
-            if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(done);
+          // in a period, the end's calendar starts at the chosen start and can't go before it (times are checked on saving)
+          root.querySelectorAll('.dt.range').forEach(function (g) {
+            var ends = g.querySelectorAll('input');
+            function sync() { if (ends[1].type === 'date') ends[1].min = ends[0].value; }
+            ends[0].addEventListener('change', sync);
+            sync();
           });
-        });
+
+          // ---- long forms: warn before leaving with unsaved changes
+          root.querySelectorAll('form[data-guard]').forEach(function (f) {
+            var dirty = false;
+            f.addEventListener('input', function () { dirty = true; });
+            window.addEventListener('beforeunload', function (e) {
+              if (dirty && !f.dataset.submitted) { e.preventDefault(); e.returnValue = ''; }
+            });
+          });
+
+          // ---- copy buttons
+          root.querySelectorAll('[data-copy]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var input = document.getElementById(b.dataset.copy);
+              if (!input) return;
+              input.select();
+              var label = b.querySelector('[data-label]') || b;
+              var done = function () {
+                var was = label.textContent; label.textContent = 'Хуулсан ✓';
+                setTimeout(function () { label.textContent = was; }, 2000);
+              };
+              // Without the clipboard API the text is at least selected, ready for Ctrl+C / long-press.
+              if (navigator.clipboard) navigator.clipboard.writeText(input.value).then(done);
+            });
+          });
+        }
+        enhance(document);
       })();
     </script>
   </body>

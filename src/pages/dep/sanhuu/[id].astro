@@ -21,8 +21,15 @@ import { fmtDate, fmtDateTime, fromLocal, now, toDateInput } from '../../../lib/
 
 const user = Astro.locals.user!;
 const id = int(Astro.params.id);
-const r = id ? await getFinance(id) : null;
-const actor = await financeActor(user);
+// One round trip: the request, the reader's money role, and (on a page view) its lines and receipts.
+// Nothing is shown before the permission check below; a reader without access gets a 404.
+const isView = Astro.request.method === 'GET';
+const [r, actor, earlyLines, earlyReceipts] = await Promise.all([
+  id ? getFinance(id) : Promise.resolve(null),
+  financeActor(user),
+  id && isView ? financeLines(id) : Promise.resolve(null),
+  id && isView ? financeReceipts(id) : Promise.resolve(null),
+]);
 if (!r || !P.canReadMoney(actor, asFinanceLike(r))) return new Response(null, { status: 404 });
 const here = `/sanhuu/${r.id}`;
 const like = asFinanceLike(r);
@@ -70,7 +77,7 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const [lines, receipts] = await Promise.all([financeLines(r.id), financeReceipts(r.id)]);
+const [lines, receipts] = await Promise.all([earlyLines ?? financeLines(r.id), earlyReceipts ?? financeReceipts(r.id)]);
 const can = {
   decide: P.canDecideMoney(actor, like),
   record: P.canRecordMoney(actor, like),

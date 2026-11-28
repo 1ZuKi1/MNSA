@@ -20,7 +20,16 @@ import { initials } from '../../../lib/team';
 
 const user = Astro.locals.user!;
 const id = int(Astro.params.id);
-const ev = id ? await getEvent(id) : null;
+// One round trip on a page view: the event with its tasks, photos and the departments. Only the people picker
+// (for whoever manages tasks) waits for the event, since who may manage depends on its department.
+const isView = Astro.request.method === 'GET';
+const [ev, eTasks, ePhotos, eDepts] = await Promise.all([
+  id ? getEvent(id) : Promise.resolve(null),
+  id && isView ? eventTasks(id) : Promise.resolve(null),
+  id && isView ? eventPhotos(id) : Promise.resolve(null),
+  isView ? departments() : Promise.resolve(null),
+]);
+const early = { tasks: eTasks, photos: ePhotos, depts: eDepts };
 if (!ev) return new Response(null, { status: 404 });
 const here = `/uil-ajillagaa/${ev.id}`;
 const editor = P.canEditEvents(user);
@@ -74,15 +83,15 @@ if (Astro.request.method === 'POST') {
 }
 
 const [tasks, photos, people, depts] = await Promise.all([
-  eventTasks(ev.id),
-  eventPhotos(ev.id),
+  early.tasks ?? eventTasks(ev.id),
+  early.photos ?? eventPhotos(ev.id),
   manager
     ? many<{ id: number; name_mn: string; dept_name: string | null }>(
         `SELECT u.id, u.name_mn, d.name_mn AS dept_name FROM users u LEFT JOIN departments d ON d.id = u.department_id
           WHERE u.status = 'active' AND u.role <> 'maintainer' ORDER BY d.sort_order, u.name_mn`,
       )
     : Promise.resolve([]),
-  departments(),
+  early.depts ?? departments(),
 ]);
 const isPast = ev.ends_at < now();
 const publicUrl = `${publicOrigin(Astro.url)}/uil-ajillagaa/${ev.id}`;
@@ -119,7 +128,7 @@ const when = `${fmtDateTime(ev.starts_at)} – ${fmtDate(ev.ends_at) === fmtDate
 
   <div class="cols ev-cols">
     <div>
-      <section class="panel" aria-labelledby="tasks-h" id="tasks">
+      <section class="panel" aria-labelledby="tasks-h" id="tasks" data-swap>
         <div class="panel-head">
           <h2 id="tasks-h"><Icon name="check" /> Ажлууд</h2>
           {liveTasks.length > 0 && (
@@ -171,7 +180,7 @@ const when = `${fmtDateTime(ev.starts_at)} – ${fmtDate(ev.ends_at) === fmtDate
                       </ul>
                       <div class="task-acts">
                         {open && !mine && P.canTakeTask(user) && (
-                          <form method="post">
+                          <form method="post" data-quick>
                             <input type="hidden" name="task" value={t.id} />
                             <button class:list={['btn btn-sm', active.length ? '' : 'btn-blue']} name="action" value="take">
                               {active.length ? <><Icon name="plus" /> Нэгдэх</> : 'Би хийнэ'}
@@ -179,7 +188,7 @@ const when = `${fmtDateTime(ev.starts_at)} – ${fmtDate(ev.ends_at) === fmtDate
                           </form>
                         )}
                         {mine && (
-                          <form method="post">
+                          <form method="post" data-quick>
                             <input type="hidden" name="assignment" value={mine.id} />
                             <button class="btn btn-sm btn-ok" name="action" value="done"><Icon name="check" /> Дууссан</button>
                             <button class="btn btn-sm btn-quiet" name="action" value="drop" data-confirm="Энэ ажлаас гарах уу?">Орхих</button>

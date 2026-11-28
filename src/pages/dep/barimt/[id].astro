@@ -74,10 +74,17 @@ const can = {
   askDelete: P.canRequestOfficialDeletion(user, like),
 };
 // Deleting an approved document: the open request (if any), and which numbers would move.
-const deletion = rec.status === 'approved' || rec.status === 'void' ? await pendingDeletion(rec.id) : null;
+// These three reads don't depend on each other, so they go to the database together (one round trip, not three).
+// The renumbering plan is read whenever it might be shown and dropped if it isn't.
+const deletable = rec.status === 'approved' || rec.status === 'void';
+const [deletion, maybePlan, history] = await Promise.all([
+  deletable ? pendingDeletion(rec.id) : Promise.resolve(null),
+  deletable || can.askDelete ? deletionPlan(rec) : Promise.resolve([] as Awaited<ReturnType<typeof deletionPlan>>),
+  recordHistory(rec.id),
+]);
 const canConfirmDeletion = !!deletion && P.canConfirmOfficialDeletion(user, { presidentBy: deletion.president_by, legalBy: deletion.legal_by });
 const canCancelDeletion = !!deletion && (P.deletionSide(user) !== null || deletion.requested_by === user.id);
-const plan = deletion || can.askDelete ? await deletionPlan(rec) : [];
+const plan = deletion || can.askDelete ? maybePlan : [];
 const planText = plan.length ? ` Дараах дугаарууд шилжинэ: ${plan.map((m) => `${m.from} → ${m.to}`).join(', ')}.` : '';
 const standIn = can.decide && rec.awaiting ? !P.isStepOwner(user, rec.awaiting, rec.dept_slug, rec.co_dept_slug) : false;
 // The second department's дарга is named by department, so the two дарга steps can't be mixed up.
@@ -85,7 +92,6 @@ const coGen = rec.co_dept_name?.replace(/хэлтэс$/, 'хэлтсийн') ?? 
 const stepLabel = (s: Step) => (s === 'cohead' && coGen ? `${coGen} дарга` : STEP_LABEL[s]);
 const stepGen = (s: Step) => (s === 'cohead' && coGen ? `${coGen} даргын` : STEP_GEN[s]);
 const fields = fieldsOf(rec);
-const history = await recordHistory(rec.id);
 const lastRejection = rec.status === 'rejected' ? history.findLast((h) => h.action === 'reject') : null;
 const lastDecision = history.findLast((h) => h.action === 'approve' || h.action === 'auto' || h.action === 'void');
 

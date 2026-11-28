@@ -937,3 +937,18 @@ a.stat.stat-plan.stat-bad::before { background: var(--bad); }
 .ok-text .icon { width: 16px; height: 16px; }
 .renumber-list { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 4px; }
 .renumber-list > span { white-space: nowrap; }
+
+/* ---- moving between pages: a short cross-fade instead of a white flash (Chrome, Edge, Safari 18.2+; others just
+        change page as before). The menu and the phone's top bar stay still; only the page content fades.
+        Off for anyone who asks their device for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .side { view-transition-name: staff-side; }
+  .topbar { view-transition-name: staff-top; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+  ::view-transition-group(staff-side), ::view-transition-group(staff-top) { animation-duration: 0s; }
+}
+
+/* a quick button was pressed: the row dims at once, then is replaced by the server's answer (Staff.astro) */
+.quick-pending { opacity: 0.5; pointer-events: none; transition: opacity 120ms ease; }
+#flash-slot:empty { display: none; }

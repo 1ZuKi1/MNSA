@@ -91,7 +91,7 @@ const due = (ts: number | null) => (ts === null ? null : dayDiff(ts, t));
 
   <div class="cols">
     <div>
-      <section class:list={['panel', { attention: waiting.length > 0 }]} id="todo" aria-labelledby="todo-h">
+      <section class:list={['panel', { attention: waiting.length > 0 }]} id="todo" aria-labelledby="todo-h" data-swap>
         <div class="panel-head">
           <h2 id="todo-h"><Icon name="inbox" /> Хийх зүйлс</h2>
         </div>
@@ -170,7 +170,7 @@ const due = (ts: number | null) => (ts === null ? null : dayDiff(ts, t));
                             {helping ? (
                               <a class="btn btn-sm" href={`/ajil/${j.id}`}>Нээх</a>
                             ) : (
-                              <form method="post" action={`/ajil/${j.id}`}>
+                              <form method="post" action={`/ajil/${j.id}`} data-quick>
                                 <input type="hidden" name="action" value="status" />
                                 <input type="hidden" name="status" value={j.status === 'todo' ? 'doing' : 'done'} />
                                 <input type="hidden" name="back" value="/" />
@@ -206,7 +206,7 @@ const due = (ts: number | null) => (ts === null ? null : dayDiff(ts, t));
                             )}
                           </span>
                           <span class="item-act">
-                            <form method="post" action={`/uil-ajillagaa/${k.event_id}`}>
+                            <form method="post" action={`/uil-ajillagaa/${k.event_id}`} data-quick>
                               <input type="hidden" name="action" value="done" />
                               <input type="hidden" name="assignment" value={k.assignment_id} />
                               <input type="hidden" name="back" value="/" />
@@ -225,7 +225,7 @@ const due = (ts: number | null) => (ts === null ? null : dayDiff(ts, t));
       </section>
 
       {canTakeTask(user) && (
-        <section class="panel" id="open-tasks" aria-labelledby="open-h">
+        <section class="panel" id="open-tasks" aria-labelledby="open-h" data-swap>
           <div class="panel-head">
             <h2 id="open-h"><Icon name="hand" /> Хүн хэрэгтэй ажлууд</h2>
             <a class="more" href="/ajil">Бүх ажил →</a>
@@ -244,7 +244,7 @@ const due = (ts: number | null) => (ts === null ? null : dayDiff(ts, t));
                       {j.due_at && <span>хугацаа {relDay(j.due_at)}</span>}
                     </span>
                     <span class="item-act">
-                      <form method="post" action={`/ajil/${j.id}`}>
+                      <form method="post" action={`/ajil/${j.id}`} data-quick>
                         <input type="hidden" name="action" value="take" />
                         <input type="hidden" name="back" value="/" />
                         <button class="btn btn-sm btn-blue">Би хийнэ</button>
@@ -261,7 +261,7 @@ const due = (ts: number | null) => (ts === null ? null : dayDiff(ts, t));
                       <span>{k.due_at ? `хугацаа ${relDay(k.due_at)}` : `арга хэмжээ ${relDay(k.starts_at)}`}</span>
                     </span>
                     <span class="item-act">
-                      <form method="post" action={`/uil-ajillagaa/${k.event_id}`}>
+                      <form method="post" action={`/uil-ajillagaa/${k.event_id}`} data-quick>
                         <input type="hidden" name="action" value="take" />
                         <input type="hidden" name="task" value={k.task_id} />
                         <input type="hidden" name="back" value="/" />

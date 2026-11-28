@@ -23,7 +23,14 @@ import type { DeptSlug } from '../../../lib/types';
 
 const user = Astro.locals.user!;
 const id = int(Astro.params.id);
-const job = id ? await getJob(id) : null;
+// One round trip for everything that doesn't depend on the job's details: the job, the departments, and (on a
+// page view) its history. Only the people picker waits for the permission check below.
+const isView = Astro.request.method === 'GET';
+const [job, allDepts, earlyUpdates] = await Promise.all([
+  id ? getJob(id) : Promise.resolve(null),
+  departments(),
+  id && isView ? jobUpdates(id) : Promise.resolve(null),
+]);
 if (!job || !P.canReadJob(user, asJobLike(job))) return new Response(null, { status: 404 });
 const here = `/ajil/${job.id}`;
 const like = asJobLike(job);
@@ -36,7 +43,6 @@ const canNote = P.canNoteJob(user, like);
 const isOwner = job.owner_id === user.id;
 const helpers = helpersOf(job);
 const isHelper = helpers.some((h) => h.id === user.id);
-const allDepts = await departments();
 const editDepts = allDepts.filter((d) => d.slug === job.dept_slug || P.canCreateJobIn(user, d.slug as DeptSlug));
 
 let values: JobFormValues = {
@@ -103,7 +109,7 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const [updates, people] = await Promise.all([jobUpdates(job.id), canEdit ? assignablePeople() : Promise.resolve([])]);
+const [updates, people] = await Promise.all([earlyUpdates ?? jobUpdates(job.id), canEdit ? assignablePeople() : Promise.resolve([])]);
 const t = now();
 const late = job.due_at && (job.status === 'todo' || job.status === 'doing') ? dayDiff(job.due_at, t) < 0 : false;
 const stageIndex = job.status === 'cancelled' ? -1 : JOB_STAGES.indexOf(job.status);

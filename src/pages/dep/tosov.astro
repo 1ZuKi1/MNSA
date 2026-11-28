@@ -22,10 +22,13 @@ import { publicOrigin } from '../../lib/site';
 import { academicYear, fmtDate, fmtDateTime, now, toDateInput } from '../../lib/time';
 
 const user = Astro.locals.user!;
-const actor = await budgetActor(user);
-const keeps = P.canKeepBudget(actor);
 const asked = Astro.url.searchParams.get('on') ?? '';
 const year = isValidYear(asked) ? asked : academicYear();
+// On a page view the budget loads together with the reader's keeper flag (one round trip instead of two).
+const isView = Astro.request.method === 'GET';
+const readAll = () => Promise.all([loadBudget(year), budgetYears(), removedItems(year), budgetKeepers()]);
+const [actor, early] = await Promise.all([budgetActor(user), isView ? readAll() : Promise.resolve(null)]);
+const keeps = P.canKeepBudget(actor);
 const here = year === academicYear() ? '/tosov' : `/tosov?on=${year}`;
 const today = toDateInput(now());
 
@@ -81,11 +84,8 @@ if (Astro.request.method === 'POST') {
   }
 }
 
-const [b, years, removed, keepers, purposes] = await Promise.all([
-  loadBudget(year),
-  budgetYears(),
-  removedItems(year),
-  budgetKeepers(),
+const [[b, years, removed, keepers], purposes] = await Promise.all([
+  early ?? readAll(),
   keeps
     ? many<{ p: string }>(
         `SELECT p FROM (SELECT purpose AS p, MAX(created_at) AS t FROM budget_items WHERE purpose IS NOT NULL GROUP BY purpose
