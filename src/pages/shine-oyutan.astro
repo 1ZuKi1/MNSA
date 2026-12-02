@@ -138,7 +138,7 @@ const math = mathRules.map((r) => {
         <h2 id="omno-h">Юу бэлдэх вэ</h2>
       </div>
       <div class="body">
-        <ul class="rows">
+        <ul class="rows fold">
           {before.map((r) => <li><div class="row-in"><span class="k">{r.k}</span><div class="v"><p set:html={L(r.v)} /></div></div></li>)}
         </ul>
       </div>
@@ -172,10 +172,19 @@ const math = mathRules.map((r) => {
       <div class="rail"><h3 id="zam">Онгоцны буудлаас Бээжингийн Их Сургууль хүртэл</h3></div>
       <div class="body">
         <div class="table-scroll" role="region" aria-labelledby="zam" tabindex="0">
-          <table class="plain-t stack">
+          <table class="plain-t stack routes">
             <thead><tr><th scope="col">Хаанаас</th><th scope="col">Такси</th><th scope="col">Метро</th></tr></thead>
             <tbody>
-              {routes.map((r) => <tr><th scope="row">{r.k}</th><td data-label="Такси">{r.taxi}</td><td data-label="Метро">{r.metro}</td></tr>)}
+              {routes.map((r) => {
+                const [price, route] = r.metro.split(' · ');
+                return (
+                  <tr>
+                    <th scope="row">{r.k}</th>
+                    <td data-label="Такси"><b class="num">{r.taxi}</b></td>
+                    <td data-label="Метро"><b class="num">{price}</b>{route && <span class="route">{route}</span>}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -185,7 +194,7 @@ const math = mathRules.map((r) => {
     <div class="wrap split sub">
       <div class="rail"><h3>Оршин суух зөвшөөрөл: гурван арга</h3></div>
       <div class="body">
-        <ul class="rows">
+        <ul class="rows fold">
           {permit.map((r) => (
             <li>
               <div class="row-in has-fig">
@@ -202,7 +211,7 @@ const math = mathRules.map((r) => {
     <div class="wrap split sub">
       <div class="rail"><h3>Байр, төлбөр</h3></div>
       <div class="body">
-        <ul class="rows">
+        <ul class="rows fold">
           <li><div class="row-in"><span class="k">Дотуур байр</span><div class="v"><p set:html={L('Хэлний бэлтгэлийн оюутнуудад сургууль 4 хүний өрөө бэлддэг. Бакалавр болон түүнээс дээш түвшинд нөөц хязгаартай тул studyatpku.com → «Dormitory Reservation»-оор эрт захиалаарай. Утас: +86 10 6275 2258, +86 10 6275 7636, имэйл: mzgxy805@pku.edu.cn.')} /></div></div></li>
           <li><div class="row-in"><span class="k">Сургалтын төлбөр</span><div class="v"><p set:html={L('studyatpku.com хаягаар урьдчилан төлөхийг зөвлөнө. Монгол төгрөгийн данснаас их дүн шууд төлөхөд банкны хязгаар саад болдог.')} /></div></div></li>
         </ul>
@@ -217,7 +226,7 @@ const math = mathRules.map((r) => {
         <h2 id="bak-h">Хичээл, шалгалт, биеийн тамир</h2>
       </div>
       <div class="body">
-        <ul class="rows">
+        <ul class="rows fold">
           <li><div class="row-in"><span class="k">Хичээл сонголт</span><div class="v"><p><a href="https://elective.pku.edu.cn" rel="noopener">elective.pku.edu.cn</a> дээр. Урьдчилсан сонголт 7-р сард эхэлж, нэмэх, хасах хэд хэдэн үе 9-р сарын дунд хүртэл үргэлжилнэ. Кредитийн шаардлага тэнхим бүрт өөр тул тэнхимийнхээ гарын авлагыг сайн уншаарай.</p><p>Ерөнхий хичээлүүд: <span lang="zh-Hans">专业必修课程, 专业选修课程, 公共基础课程</span> (англи хэл, мэдээлэл, биеийн тамир), <span lang="zh-Hans">通识教育课, 与中国有关课程</span>.</p></div></div></li>
           <li><div class="row-in"><span class="k">Англи хэлний түвшин</span><div class="v"><p>Шинэ оюутан бүр түвшин тогтоох шалгалт өгнө. Дүнгээр A, B, C, C+ ангид хуваарилагдаж (A — анхан, C+ — ахисан), хэдэн кредит англи хэл үзэх нь тодорхойлогдоно.</p></div></div></li>
           <li><div class="row-in"><span class="k">Биеийн тамир</span><div class="v"><p>Төгсөхийн тулд 4 кредит (улирал бүр 1 кредит) заавал. Жил бүр бие бялдрын сорил өгнө: BMI, уушгины багтаамж, 50 м гүйлт, байрнаасаа уртад харайлт, урагш бөхийлт, 800 м (эмэгтэй) / 1000 м (эрэгтэй), хэвлийн суулт (эмэгтэй) / турник (эрэгтэй). Сорилын дүн хичээлийн дүнгийн 10% бөгөөд 50%-иас доош бол төгсөлтөд саад болж магадгүй.</p></div></div></li>
@@ -233,7 +242,7 @@ const math = mathRules.map((r) => {
         <h2 id="bel-h">Хятад хэл, математик</h2>
       </div>
       <div class="body">
-        <ul class="rows">
+        <ul class="rows fold">
           <li><div class="row-in"><span class="k">Ерөнхий</span><div class="v"><p>Хятад хэл, математик гэсэн хоёр үндсэн чиглэлтэй. Хятад хэлний хичээл: <span lang="zh-Hans">汉语课, 听说课, 读写课, 专业汉语</span>. Анги хуваарилах шалгалт ямар түвшинд үзэх, хэдэн жил сурах (ихдээ 2), бакалаврт ямар мэргэжлээр элсэхэд нөлөөлнө.</p></div></div></li>
           <li><div class="row-in"><span class="k">Анги хуваарилах шалгалт</span><div class="v"><p>9-р сарын эхний долоо хоногт <span lang="zh-Hans">对外汉语学院</span>-д, бүх оюутанд ижил материалаар. Ихэвчлэн 1–6 анги (1 — анхан, 6 — ахисан). Математикийн шалгалт мөн тэр үед болно.</p></div></div></li>
           <li><div class="row-in"><span class="k">Анги дэвших</span><div class="v"><p>Эхний улирлын бүх хичээлийн дүн 90%-иас дээш, ангидаа эхний гуравт жагссан, дэвших шалгалтад тэнцсэн байх.</p></div></div></li>
@@ -245,7 +254,7 @@ const math = mathRules.map((r) => {
     <div class="wrap split sub">
       <div class="rail"><h3 id="math">Математикийн анги ба бакалаврын мэргэжил</h3></div>
       <div class="body">
-        <ul class="rows">
+        <ul class="rows fold">
           {math.map((r) => (
             <li>
               <div class="row-in">
@@ -268,7 +277,7 @@ const math = mathRules.map((r) => {
         <h2 id="life-h">Өдөр тутмын амьдрал</h2>
       </div>
       <div class="body">
-        <ul class="rows">
+        <ul class="rows fold">
           {life.map((r) => <li><div class="row-in"><span class="k">{r.k}</span><div class="v"><p set:html={L(r.v)} /></div></div></li>)}
         </ul>
       </div>
@@ -281,7 +290,7 @@ const math = mathRules.map((r) => {
         <h2 id="campus-h">Сургуулийн орчин</h2>
       </div>
       <div class="body">
-        <ul class="rows">
+        <ul class="rows fold">
           {campus.map((r) => <li><div class="row-in"><span class="k">{r.k}</span><div class="v"><p set:html={L(r.v)} /></div></div></li>)}
         </ul>
       </div>

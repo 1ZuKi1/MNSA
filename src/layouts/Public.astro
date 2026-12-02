@@ -174,6 +174,65 @@ const ogImage = new URL(image ?? '/brand/logo-512.png', Astro.url).href;
           });
           matchMedia('(min-width: 1200px)').addEventListener('change', function (m) { if (m.matches) set(false); });
         }
+        // Phones: the header slides away while reading down and returns on the way up (never while the menu is open).
+        var root = document.documentElement;
+        var small = matchMedia('(max-width: 760px)');
+        var lastY = scrollY, hidden = false;
+        function hide(v) { if (v !== hidden) { hidden = v; root.classList.toggle('hdr-hidden', v); } }
+        addEventListener('scroll', function () {
+          var y = scrollY;
+          if (!small.matches || (nav && nav.classList.contains('open')) || y < 120) { hide(false); lastY = y; return; }
+          if (y > lastY + 8) { hide(true); lastY = y; }
+          else if (y < lastY - 8) { hide(false); lastY = y; }
+        }, { passive: true });
+        document.addEventListener('focusin', function (e) { if (e.target.closest && e.target.closest('.ph-header')) hide(false); });
+
+        // Phones: long topic lists fold — the names first, a tap opens one. Wider screens keep everything open.
+        var folds = document.querySelectorAll('.rows.fold > li > .row-in');
+        if (folds.length) {
+          var phone = matchMedia('(max-width: 640px)');
+          var applyFold = function () {
+            Array.prototype.forEach.call(folds, function (r, i) {
+              var k = r.querySelector('.k'), v = r.querySelector('.v');
+              if (!k || !v) return;
+              if (phone.matches) {
+                if (r.classList.contains('folded')) return;
+                if (!v.id) v.id = 'fold-' + i;
+                r.classList.add('folded');
+                k.setAttribute('role', 'button'); k.tabIndex = 0;
+                k.setAttribute('aria-controls', v.id); k.setAttribute('aria-expanded', 'false');
+              } else {
+                r.classList.remove('folded', 'opened');
+                k.removeAttribute('role'); k.removeAttribute('tabindex');
+                k.removeAttribute('aria-controls'); k.removeAttribute('aria-expanded');
+              }
+            });
+          };
+          var toggle = function (k) {
+            var r = k.closest('.row-in');
+            var open = !r.classList.contains('opened');
+            r.classList.toggle('opened', open);
+            k.setAttribute('aria-expanded', String(open));
+          };
+          document.addEventListener('click', function (e) {
+            var k = e.target.closest && e.target.closest('.row-in.folded > .k');
+            if (k) toggle(k);
+          });
+          document.addEventListener('keydown', function (e) {
+            var k = e.target.closest && e.target.closest('.row-in.folded > .k');
+            if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(k); }
+          });
+          // a link to a topic (#math, a search result) opens it
+          var openTarget = function () {
+            var t = location.hash && document.getElementById(location.hash.slice(1));
+            var r = t && t.closest && t.closest('.row-in.folded');
+            if (r && !r.classList.contains('opened')) toggle(r.querySelector('.k'));
+          };
+          applyFold(); openTarget();
+          phone.addEventListener('change', applyFold);
+          addEventListener('hashchange', openTarget);
+        }
+
         // Long guide pages: the section menu stays under the header. Its height is shared with the CSS so that
         // anchors and the pinned headings sit below both bars, and the link of the section being read is marked.
         var toc = document.querySelector('.toc.sticky');

@@ -880,3 +880,52 @@ a.row-in:active { background: var(--ivory-2); }
 .tick-count b { color: var(--ok); }
 .sec.night .tick-count { color: var(--on-night-2); }
 .sec.night .tick-count b { color: var(--gold); }
+
+/* ==========================================================================
+   Phones: less on screen at once
+   - the header slides away while reading down and comes back on the way up; the section menu stays
+   - the guide's topics fold: the names show as a list, a tap opens one (script adds .folded; without
+     the script everything stays open)
+   - the airport table puts taxi and metro side by side
+   ========================================================================== */
+.routes td b { display: block; font-weight: 650; color: var(--ink); }
+.routes td .route { display: block; margin-top: 2px; color: var(--ink-3); font-size: 0.9rem; }
+
+@media (max-width: 760px) {
+  .ph-header { transition: transform 220ms var(--ease), box-shadow var(--t); }
+  html.hdr-hidden .ph-header { transform: translateY(-100%); box-shadow: none; }
+  .toc.sticky { transition: top 220ms var(--ease); }
+  html.hdr-hidden .toc.sticky { top: 0; }
+  html.hdr-hidden:has(body.public) { scroll-padding-top: calc(var(--toc-h) + 16px); }
+}
+
+@media (max-width: 640px) {
+  body.public { font-size: 1rem; line-height: 1.6; }
+  .sec { padding: 40px 0 48px; }
+  .split .rail h2 { margin-bottom: 4px; }
+
+  /* folded topics */
+  .row-in.folded { padding: 0; gap: 0; }
+  .row-in.folded .k {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center;
+    min-height: 52px; padding: 12px 2px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .row-in.folded .k small { grid-column: 1; }
+  .row-in.folded .k::after {
+    content: ''; grid-column: 2; grid-row: 1 / span 2; width: 9px; height: 9px; margin-right: 4px;
+    border-right: 2px solid var(--maroon); border-bottom: 2px solid var(--maroon);
+    transform: translateY(-3px) rotate(45deg); transition: transform var(--t);
+  }
+  .row-in.folded.opened .k::after { transform: translateY(2px) rotate(-135deg); }
+  .row-in.folded .k:active { color: var(--maroon); }
+  .row-in.folded .k:focus-visible { outline-offset: -2px; }
+  .row-in.folded .v { display: none; padding: 0 2px 16px; }
+  .row-in.folded.opened .v { display: block; }
+  .row-in.folded.has-fig .fig-r { padding: 0 2px 12px; margin-top: -4px; }
+
+  /* airports: the name, then taxi | metro in two columns */
+  .plain-t.stack.routes tr { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 6px 16px; }
+  .plain-t.stack.routes th { grid-column: 1 / -1; }
+  .plain-t.stack.routes td { margin-top: 0; }
+  .routes td .route { font-size: 0.86rem; line-height: 1.4; }
+}
