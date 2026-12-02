@@ -4,14 +4,14 @@ export const prerender = false;
 import Public from '../layouts/Public.astro';
 import Band from '../components/Band.astro';
 import EventRows from '../components/EventRows.astro';
-import Icon from '../components/Icon.astro';
+import EventCards from '../components/EventCards.astro';
 import Steps from '../components/Steps.astro';
 import BudgetFigures from '../components/BudgetFigures.astro';
 import { loadBudget, yearLabel, type Budget } from '../lib/budget';
 import { publicEvents } from '../lib/events';
 import { academicYear } from '../lib/time';
 
-const { upcoming } = await publicEvents();
+const { upcoming, past } = await publicEvents();
 // The budget at a glance. If it can't be read (say the budget tables aren't migrated yet), the home page
 // simply goes without it rather than failing.
 let budget: Budget | null = null;
@@ -22,14 +22,8 @@ try {
 }
 const showBudget = !!budget && (budget.hasHeader || budget.items.length > 0 || budget.toBuy.length > 0);
 const soon = upcoming.slice(0, 4);
-
-// The four doors of the site — the same pages as the menu, with one line each.
-const tiles = [
-  { href: '/taniltsuulga', icon: 'doc', title: 'Танилцуулга', text: 'Зорилго, үнэт зүйлс, бүтэц, түүх' },
-  { href: '/udirdlaga', icon: 'unity', title: 'Удирдлагын баг', text: 'Тэргүүн, Удирдах Зөвлөл, таван хэлтэс' },
-  { href: '/uil-ajillagaa', icon: 'calendar', title: 'Үйл ажиллагаа', text: 'Удахгүй болох ба өнгөрсөн арга хэмжээ' },
-  { href: '/holboo-barih', icon: 'mail', title: 'Холбоо барих', text: 'И-мэйл, Instagram, хамтын ажиллагаа' },
-] as const;
+// The last three events, with their photos: what the association actually does, shown rather than described.
+const recent = past.slice(0, 3);
 
 // The first weeks in Beijing, in order. `when` is the legal deadline, shown as a tag next to the step.
 const steps = [
@@ -43,40 +37,35 @@ const steps = [
   <Band
     home
     title="Монгол Оюутны Холбоо"
-    kicker="Peking University · 北京大学"
     lede="Бээжингийн Их Сургуульд суралцаж буй Монгол оюутнуудыг нэгтгэж, бие биедээ туслан, эх орныхоо түүх, соёлыг түгээдэг сайн дурын байгууллага."
   >
     <div class="btn-row">
-      <a class="btn btn-gold" href="#shine">Шинэ оюутан уу?<span class="hide-sm">&nbsp;Эндээс эхлээрэй</span> <span class="arr" aria-hidden="true">→</span></a>
+      <a class="btn btn-gold" href="#shine">Шинэ оюутан уу?<span class="hide-sm">&nbsp;Эндээс эхлээрэй</span></a>
     </div>
   </Band>
-
-  <section class="sec tight">
-    <div class="wrap">
-      <nav class="tiles" aria-label="Сайтын хэсгүүд">
-        {tiles.map((t) => (
-          <a class="tile" href={t.href}>
-            <span class="ic"><Icon name={t.icon} /></span>
-            <b>{t.title}</b>
-            <span>{t.text}</span>
-          </a>
-        ))}
-      </nav>
-    </div>
-  </section>
 
   <section class="sec" aria-labelledby="soon-h">
     <div class="wrap">
       <h2 id="soon-h">Удахгүй болох арга хэмжээ</h2>
       <EventRows events={soon} />
-      <a class="more" href="/uil-ajillagaa">Бүх арга хэмжээ, зургууд</a>
+      <a class="more" href="/uil-ajillagaa">Бүх арга хэмжээ</a>
     </div>
   </section>
+
+  {recent.length > 0 && (
+    <section class="sec alt" aria-labelledby="recent-h">
+      <div class="wrap">
+        <h2 id="recent-h">Сүүлд болсон арга хэмжээ</h2>
+        <EventCards events={recent} />
+        <a class="more" href="/uil-ajillagaa#past">Бүх зураг, тайлан</a>
+      </div>
+    </section>
+  )}
 
   {showBudget && (
     <section class="sec budget-home" aria-labelledby="budget-h">
       <div class="wrap">
-        <span class="sec-label">Ил тод байдал · {yearLabel(budget!.year)}</span>
+        <span class="sec-label">{yearLabel(budget!.year)} оны хичээлийн жил</span>
         <h2 id="budget-h">Холбооны төсөв</h2>
         <p class="intro">Холбооны мөнгийг юунд, хэдийг зарцуулж байгааг бүгд харах боломжтой.</p>
         <BudgetFigures b={budget!} compact />
@@ -88,9 +77,8 @@ const steps = [
   <section class="sec night" id="shine" aria-labelledby="new-h">
     <div class="wrap newcomer">
       <div class="newcomer-head">
-        <span class="sec-label">Шинэ оюутанд</span>
         <h2 id="new-h">Бээжинд шинээр ирсэн бол</h2>
-        <p class="intro">Та аль хэдийн Холбооны гишүүн. Бүртгүүлэх шаардлагагүй. Эхний долоо хоногуудад хамгийн чухал нь эдгээр. Гацвал бидэнд бичээрэй.</p>
+        <p class="intro">Та аль хэдийн Холбооны гишүүн болсон тул тусдаа бүртгүүлэх шаардлагагүй. Эхний долоо хоногуудад хамгийн чухал нь эдгээр. Гацвал бидэнд бичээрэй.</p>
         <div class="more-col">
           <a class="more" href="/shine-oyutan">Шинэ оюутны бүрэн гарын авлага</a>
           <a class="more" href="/holboo-barih">Асуух зүйл байвал бидэнд бичээрэй</a>
@@ -100,30 +88,6 @@ const steps = [
         <Steps steps={steps} />
         <p class="note">Журам өөрчлөгдөж болох тул Гадаад оюутны албаны зааврыг баримтална уу.</p>
       </div>
-    </div>
-  </section>
-
-  <section class="sec" aria-labelledby="what-h">
-    <div class="wrap">
-      <h2 id="what-h">Бид юу хийдэг вэ</h2>
-      <ul class="triad">
-        <li>
-          <span class="ic"><Icon name="unity" /></span>
-          <b>Нэгдэл</b>
-          <span>Монгол оюутнуудын эв нэгдэл, хамтын ажиллагааг дэмжиж, эрх ашгийг нь хамгаална.</span>
-        </li>
-        <li>
-          <span class="ic"><Icon name="support" /></span>
-          <b>Дэмжлэг</b>
-          <span>Шинэ оюутнуудыг Бээжин болон Бээжингийн Их Сургуульд дасан зохицоход нь тусална.</span>
-        </li>
-        <li>
-          <span class="ic"><Icon name="culture" /></span>
-          <b>Соёл</b>
-          <span>Монголын түүх, соёл, уламжлалыг сурталчилж, эрүүл, идэвхтэй амьдралыг дэмжинэ.</span>
-        </li>
-      </ul>
-      <a class="more" href="/taniltsuulga">Зорилго, үнэт зүйлс, бүтэц</a>
     </div>
   </section>
 </Public>

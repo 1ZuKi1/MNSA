@@ -18,7 +18,7 @@ const when = `${fmtDateTime(ev.starts_at)} – ${sameDay ? fmtDateTime(ev.ends_a
 <Public title={ev.title} description={ev.summary ?? undefined} image={mediaUrl(ev.cover_media_id)}>
   <Band
     back={{ href: '/uil-ajillagaa', label: 'Бүх арга хэмжээ' }}
-    kicker={`${past ? 'Өнгөрсөн арга хэмжээ' : 'Удахгүй болох'} · ${fmtLong(ev.starts_at)}`}
+    kicker={fmtLong(ev.starts_at)}
     title={ev.title}
     lede={ev.summary}
   />

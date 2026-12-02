@@ -46,7 +46,7 @@
           var w = form.elements.namedItem('w'), h = form.elements.namedItem('h');
           if (w) w.value = String(out.w);
           if (h) h.value = String(out.h);
-          status.textContent = f.name + ': ' + Math.round(f.size / 1024) + ' KB → ' + Math.round(out.file.size / 1024) + ' KB. Байршуулахад бэлэн.';
+          status.textContent = f.name + ': ' + Math.round(f.size / 1024) + ' KB → ' + Math.round(out.file.size / 1024) + ' KB, байршуулахад бэлэн.';
           if (preview) { preview.src = URL.createObjectURL(out.file); preview.classList.add('show'); }
           if (drop) drop.classList.add('has-file');
         } catch (e) {

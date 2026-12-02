@@ -19,7 +19,6 @@ const NAME = 'Бээжингийн Их Сургуулийн Монгол Оюу
 const full = title ? `${title} · ${NAME}` : NAME;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const nav = [
-  { href: '/', label: 'Нүүр' },
   { href: '/taniltsuulga', label: 'Танилцуулга' },
   { href: '/udirdlaga', label: 'Удирдлагын баг' },
   { href: '/uil-ajillagaa', label: 'Үйл ажиллагаа' },
@@ -147,7 +146,7 @@ const ogImage = new URL(image ?? '/brand/logo-512.png', Astro.url).href;
         // it keeps some height for the length of its closing slide).
         var bar = document.querySelector('.ph-bar');
         var siteNav = document.getElementById('site-nav');
-        var folded = matchMedia('(max-width: 1424px)');
+        var folded = matchMedia('(max-width: 1199px)');
         if (bar) {
           var setHeader = function () {
             if (siteNav && folded.matches && siteNav.offsetHeight > 0) return;
@@ -173,60 +172,7 @@ const ogImage = new URL(image ?? '/brand/logo-512.png', Astro.url).href;
           document.addEventListener('click', function (e) {
             if (nav.classList.contains('open') && !e.target.closest('.ph-header')) set(false);
           });
-          matchMedia('(min-width: 1425px)').addEventListener('change', function (m) { if (m.matches) set(false); });
-        }
-        // Sections rise in as they scroll into view. Only armed when the browser can do it and the
-        // visitor hasn't asked for less motion, so nothing is ever left hidden.
-        if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          // The title band plays its own sequence in CSS from the first paint (see public.css), so it is not
-          // armed here. Everything below it is written in from the left edge, top to bottom: a list arrives item
-          // by item, anything else as one block. `--i` is the stagger step (capped so nothing waits long).
-          var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (e) { if (e.isIntersecting) show(e.target); });
-          }, { rootMargin: '0px 0px -8% 0px' });
-          // Once an element has arrived its entrance class is dropped, so its own hover and press transitions
-          // (cards lifting, tiles) are not held back by the entrance ones.
-          function show(el) {
-            if (el.classList.contains('in')) return;
-            el.classList.add('in');
-            io.unobserve(el);
-            setTimeout(function () { el.classList.remove('rv'); }, 2600);
-          }
-          function arm(el, i) {
-            el.classList.add('rv');
-            el.style.setProperty('--i', String(Math.min(i, 8)));
-            io.observe(el);
-          }
-          var LISTS = '.rows, .tiles, .triad, .pairs, .numbered, .members, .depts, .cards, .sos, .gallery-p, .spend-by, .timeline-steps, .faq, .nf-links';
-          function collect(el, i) {
-            if (getComputedStyle(el).display === 'contents') {
-              Array.prototype.forEach.call(el.children, function (c, j) { collect(c, i + j); });
-            } else if (el.matches(LISTS)) {
-              Array.prototype.forEach.call(el.children, function (c, j) { arm(c, i + j); });
-            } else if (el.classList.contains('figs')) {
-              // the four budget figures arrive one by one, then the bar grows under them
-              Array.prototype.forEach.call(el.children, function (c) {
-                if (c.classList.contains('figs-grid')) Array.prototype.forEach.call(c.children, function (f, k) { arm(f, i + k); });
-                else arm(c, i + 4);
-              });
-            } else {
-              arm(el, i);
-            }
-          }
-          document.querySelectorAll('main .sec > .wrap').forEach(function (g) {
-            Array.prototype.forEach.call(g.children, function (el, i) { collect(el, i); });
-          });
-          document.documentElement.classList.add('reveal-on');
-          // A fast jump (End key, a link to #durem, printing) can skip past a section between two frames, and
-          // the observer never sees it: anything already above the bottom of the screen shows at once.
-          var sweep = function () {
-            document.querySelectorAll('.rv:not(.in)').forEach(function (el) {
-              if (el.getBoundingClientRect().top < innerHeight) show(el);
-            });
-          };
-          var queued = false;
-          addEventListener('scroll', function () { if (!queued) { queued = true; setTimeout(function () { queued = false; sweep(); }, 150); } }, { passive: true });
-          addEventListener('beforeprint', function () { document.querySelectorAll('.rv').forEach(function (el) { el.classList.add('in'); }); });
+          matchMedia('(min-width: 1200px)').addEventListener('change', function (m) { if (m.matches) set(false); });
         }
         // Long guide pages: the section menu stays under the header. Its height is shared with the CSS so that
         // anchors and the pinned headings sit below both bars, and the link of the section being read is marked.

@@ -14,6 +14,7 @@ interface Props {
 }
 const { steps, checkable = false } = Astro.props;
 ---
+{checkable && <p class="tick-count" aria-live="polite" hidden><b>0</b> / {steps.length} хийсэн</p>}
 <ol class:list={['timeline-steps', { checkable }]}>
   {steps.map((s, i) => (
     <li>
@@ -38,7 +39,12 @@ const { steps, checkable = false } = Astro.props;
       var KEY = 'mox-newcomer-steps-2026';
       var saved = [];
       try { saved = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
-      function paint() { Array.prototype.forEach.call(boxes, function (b) { b.closest('li').classList.toggle('done', b.checked); }); }
+      var count = document.querySelector('.tick-count');
+      function paint() {
+        var n = 0;
+        Array.prototype.forEach.call(boxes, function (b) { b.closest('li').classList.toggle('done', b.checked); if (b.checked) n++; });
+        if (count) { count.hidden = false; count.querySelector('b').textContent = String(n); }
+      }
       function save() {
         var out = [];
         Array.prototype.forEach.call(boxes, function (b, i) { if (b.checked) out.push(i); });

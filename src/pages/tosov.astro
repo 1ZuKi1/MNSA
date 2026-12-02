@@ -25,7 +25,6 @@ const byPurpose = [...b.items.reduce((m, i) => m.set(i.purpose ?? OTHER, (m.get(
 ---
 <Public title="Төсөв" description="Бээжингийн Их Сургуулийн Монгол Оюутны Холбооны төсөв: төлөвлөсөн дүн, цугласан хөрөнгө, юунд хэдийг зарцуулсан нь.">
   <Band
-    kicker="Ил тод байдал"
     title="Төсөв"
     lede="Холбооны мөнгийг юунд, хэдийг зарцуулж байгааг бүгд харах боломжтой. Зарлага бүрийг гарсан даруйд нь энд бүртгэнэ."
   />
@@ -50,7 +49,6 @@ const byPurpose = [...b.items.reduce((m, i) => m.set(i.purpose ?? OTHER, (m.get(
 
   <section class="sec" aria-labelledby="lines-h" id="zarlaga">
     <div class="wrap">
-      <span class="sec-label">Зарцуулалт</span>
       <h2 id="lines-h">Зарлага бүрээр</h2>
       {b.items.length === 0 ? (
         <p class="empty">{yearLabel(year)} оны хичээлийн жилд одоогоор худалдан авалт хийгээгүй байна.</p>
@@ -103,7 +101,6 @@ const byPurpose = [...b.items.reduce((m, i) => m.set(i.purpose ?? OTHER, (m.get(
   {b.toBuy.length > 0 && (
     <section class="sec alt" aria-labelledby="buy-h" id="tolovlosn">
       <div class="wrap">
-        <span class="sec-label">Хараахан аваагүй</span>
         <h2 id="buy-h">Авахаар төлөвлөсөн</h2>
         <div class="ledger-wrap plan" role="region" aria-labelledby="buy-h" tabindex="0">
           <table class="ledger">
@@ -152,7 +149,6 @@ const byPurpose = [...b.items.reduce((m, i) => m.set(i.purpose ?? OTHER, (m.get(
   {byPurpose.length > 1 && (
     <section class="sec" aria-labelledby="what-h">
       <div class="wrap">
-        <span class="sec-label">Зориулалтаар</span>
         <h2 id="what-h">Юунд хэдийг</h2>
         <ul class="spend-by">
           {byPurpose.map((p) => (

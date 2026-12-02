@@ -1,0 +1,33 @@
+---
+/** Past events as photo cards: the events page lists them all, the home page the last three. */
+import type { EventRow } from '../lib/events';
+import { mediaUrl } from '../lib/media';
+import { dateKey, fmtLong } from '../lib/time';
+
+interface Props { events: EventRow[] }
+const { events } = Astro.props;
+---
+<div class="cards">
+  {events.map((e) => (
+    <a class="card-p" href={`/uil-ajillagaa/${e.id}`}>
+      <div class="img">
+        {e.cover_media_id ? (
+          <img src={mediaUrl(e.cover_media_id)} alt="" loading="lazy" />
+        ) : (
+          // no photo yet: the day it happened, large, instead of a stand-in picture
+          <span class="ph-date" aria-hidden="true"><b>{dateKey(e.starts_at).day}</b><small>{fmtLong(e.starts_at).slice(0, 4)}</small></span>
+        )}
+      </div>
+      <div class="body">
+        <p class="when">{fmtLong(e.starts_at)}</p>
+        <h3>{e.title}</h3>
+        {e.summary && <p class="sum">{e.summary}</p>}
+        {/* every card is the same size: the text is cut after three lines and the card says there is more */}
+        <div class="foot">
+          {e.publisher_name && <p class="by">Нийтэлсэн: {e.publisher_name}</p>}
+          <span class="read">Дэлгэрэнгүй</span>
+        </div>
+      </div>
+    </a>
+  ))}
+</div>

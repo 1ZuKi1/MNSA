@@ -386,13 +386,13 @@ a.row-link:hover { color: var(--blue); text-decoration: underline; text-underlin
 .stepper li.stop { color: var(--bad); font-weight: 650; }
 .stepper li.stop .dot { background: var(--bad); border-color: var(--bad); color: #fff; }
 
-.status-panel { border-left: 5px solid var(--line-strong); }
-.status-panel.s-in_review { border-left-color: var(--gold-deep); }
-/* the gold bar on the left already marks it; no second gold edge on top */
+/* the decision panel takes a light wash of its status colour (the badge inside names the status) */
+.status-panel { background: color-mix(in srgb, var(--st, var(--sunk)) 55%, var(--surface)); border-color: color-mix(in srgb, var(--st, var(--line)) 80%, var(--line-strong)); }
+.status-panel.s-in_review { --st: var(--warn-tint); }
 .status-panel.attention { box-shadow: var(--shadow); }
-.status-panel.s-approved { border-left-color: var(--ok); }
-.status-panel.s-rejected, .status-panel.s-void { border-left-color: var(--bad); }
-.status-panel.s-draft { border-left-color: var(--blue); }
+.status-panel.s-approved { --st: var(--ok-tint); }
+.status-panel.s-rejected, .status-panel.s-void { --st: var(--bad-tint); }
+.status-panel.s-draft { --st: var(--blue-tint); }
 .status-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 0; }
 .status-line p { margin: 0; }
 .decision { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 12px; }
@@ -645,7 +645,6 @@ body.bare { background: var(--paper); min-height: 100vh; }
   box-shadow: 0 0 0 8px rgba(255, 255, 255, 0.06), 0 24px 48px -24px rgba(0, 0, 0, 0.6);
 }
 .auth-logo img { width: 72%; height: auto; }
-.auth-brand-text { border-left: 2px solid var(--gold); padding-left: 20px; }
 .auth-org { margin: 0; font-size: clamp(1.2rem, 0.6rem + 1vw, 1.75rem); font-weight: 650; line-height: 1.2; letter-spacing: -0.015em; color: #fff; }
 .auth-zh { margin: 10px 0 0; font-size: 0.95rem; color: var(--on-night-2); }
 .auth-sub { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.12); font-weight: 550; color: var(--on-night-2); }
@@ -773,7 +772,7 @@ form.release { margin: 0; font-size: 0.86rem; }
   border: 1px solid var(--line); color: var(--ink-2); text-decoration: none; font-size: 0.88rem; font-weight: 600;
 }
 .help-toc a .icon { width: 16px; height: 16px; color: var(--ink-3); }
-.help-me { margin-bottom: 18px; border-left: 3px solid var(--gold-deep); max-width: 860px; }
+.help-me { margin-bottom: 18px; max-width: 860px; }
 .help { display: grid; gap: 18px; max-width: 860px; }
 .help-sec { scroll-margin-top: 80px; }
 .help-sec p { margin: 0 0 12px; line-height: 1.65; }
@@ -793,7 +792,7 @@ form.release { margin: 0; font-size: 0.86rem; }
 .help-dl dt { font-weight: 650; display: flex; align-items: center; gap: 8px; }
 .help-dl dt .icon { width: 17px; height: 17px; color: var(--ink-3); }
 .help-dl dd { margin: 0; color: var(--ink-2); }
-.help-warn { border-left: 3px solid var(--warn); }
+.help-warn { background: var(--warn-tint); border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); }
 @media (max-width: 560px) { .help-dl > div { grid-template-columns: 1fr; } .help-dl dd { padding-left: 25px; } }
 
 /* ---------- budget («Төсөв») ---------- */
